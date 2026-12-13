@@ -57,7 +57,8 @@ if (current_cpu == "arm" || current_cpu == "arm64") {
       arm_float_abi = "softfp"
     }
 
-    arm_use_thumb = true
+    # The Xcode 27 linker breaks Thumb function pointers.
+    arm_use_thumb = !is_ios
 
     if (arm_use_neon) {
       arm_fpu = "neon"

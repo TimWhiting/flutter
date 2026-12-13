@@ -1,0 +1,13 @@
+diff --git a/src/filesystem/time_utils.h b/src/filesystem/time_utils.h
+index 89352e5..e6b80e0 100644
+--- a/src/filesystem/time_utils.h
++++ b/src/filesystem/time_utils.h
+@@ -33,7 +33,7 @@
+ #endif
+ 
+ // We can use the presence of UTIME_OMIT to detect platforms that provide utimensat.
+-#if defined(UTIME_OMIT)
++#if defined(UTIME_OMIT) && !(defined(__APPLE__) && defined(__arm__))
+ #  define _LIBCPP_USE_UTIMENSAT
+ #endif
+ 

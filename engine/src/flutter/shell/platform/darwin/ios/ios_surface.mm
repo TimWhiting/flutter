@@ -7,7 +7,12 @@
 #include <memory>
 
 #import "flutter/shell/platform/darwin/common/InternalFlutterSwiftCommon/InternalFlutterSwiftCommon.h"
+#if SHELL_ENABLE_GL
+#import "flutter/shell/platform/darwin/ios/ios_surface_gl_impeller.h"
+#endif
+#if SHELL_ENABLE_METAL
 #import "flutter/shell/platform/darwin/ios/ios_surface_metal_impeller.h"
+#endif
 #import "flutter/shell/platform/darwin/ios/ios_surface_noop.h"
 #include "flutter/shell/platform/darwin/ios/rendering_api_selection.h"
 
@@ -20,6 +25,7 @@ std::unique_ptr<IOSSurface> IOSSurface::Create(std::shared_ptr<IOSContext> conte
   FML_DCHECK(layer);
   FML_DCHECK(context);
 
+#if SHELL_ENABLE_METAL
   if (@available(iOS METAL_IOS_VERSION_BASELINE, *)) {
     if ([layer isKindOfClass:[CAMetalLayer class]]) {
       switch (context->GetBackend()) {
@@ -34,6 +40,13 @@ std::unique_ptr<IOSSurface> IOSSurface::Create(std::shared_ptr<IOSContext> conte
       }
     }
   }
+#endif
+#if SHELL_ENABLE_GL
+  if ([layer isKindOfClass:[CAEAGLLayer class]]) {
+    return std::make_unique<IOSSurfaceGLImpeller>(
+        static_cast<CAEAGLLayer*>(layer), std::static_pointer_cast<IOSContextGLImpeller>(context));
+  }
+#endif
   return std::make_unique<IOSSurfaceNoop>(std::move(context));
 }
 

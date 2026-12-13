@@ -120,7 +120,8 @@ final class SyslogOutputWriter: OutputWriter {
   func writeLine(level: LogLevel, _ message: String) {
     // TODO(cbracken): replace this with os_log-based approach.
     // https://github.com/flutter/flutter/issues/44030
-    message.withCString { vsyslog(LOG_ALERT, "%s", getVaList([$0])) }
+    // 32-bit iOS cannot pass a Swift va_list to vsyslog; NSLog also goes to syslog.
+    NSLog("%@", message)
   }
 }
 

@@ -42,6 +42,7 @@ FLUTTER_ASSERT_ARC
                           pixelFormat:(MTLPixelFormat)pixelFormat {
   self = [self init];
 
+#if SHELL_ENABLE_METAL
   if ([self.layer isKindOfClass:[CAMetalLayer class]]) {
     self.layer.allowsGroupOpacity = NO;
     self.layer.contentsScale = contentsScale;
@@ -56,6 +57,10 @@ FLUTTER_ASSERT_ARC
       layer.colorspace = self->_colorSpaceRef;
     }
   }
+#else
+  self.layer.contentsScale = contentsScale;
+  self.layer.rasterizationScale = contentsScale;
+#endif
   return self;
 }
 

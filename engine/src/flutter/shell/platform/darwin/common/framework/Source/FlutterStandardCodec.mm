@@ -410,7 +410,7 @@ static CFTypeRef ReadValue(CFTypeRef user_data) {
 
 static CFTypeRef ReadTypedDataOfType(FlutterStandardField field, CFTypeRef user_data) {
   FlutterStandardReader* reader = (__bridge FlutterStandardReader*)user_data;
-  unsigned long* location = &reader->_range.location;
+  NSUInteger* location = &reader->_range.location;
   CFDataRef data = (__bridge CFDataRef)reader->_data;
   FlutterStandardDataType type = FlutterStandardDataTypeForField(field);
 

@@ -70,7 +70,7 @@ public class VSyncClient: NSObject {
     // Capture a weak reference to self to ensure we don't add the display link to the run loop if
     // the client has already been deallocated.
     taskRunner.postTask { [weak self] in
-      guard let self else { return }
+      guard let self = self else { return }
       self.displayLink?.add(to: .current, forMode: .common)
     }
   }
@@ -93,13 +93,8 @@ public class VSyncClient: NSObject {
     let maxFrameRate = max(requestedRate, VSyncClient.defaultRefreshRate)
     let minFrameRate = max(maxFrameRate / 2.0, VSyncClient.defaultRefreshRate)
 
-    if #available(iOS 15.0, *) {
-      link.preferredFrameRateRange = CAFrameRateRange(
-        minimum: Float(minFrameRate),
-        maximum: Float(maxFrameRate),
-        preferred: Float(maxFrameRate)
-      )
-    } else {
+    // Variable refresh rate needs iOS 15; legacy devices run at a fixed 60 Hz.
+    if #available(iOS 10.0, *) {
       link.preferredFramesPerSecond = Int(maxFrameRate)
     }
   }
@@ -170,7 +165,10 @@ public class VSyncClient: NSObject {
     // targetTimestamp is the anticipated presentation time of the next screen refresh. If
     // targetTimestamp is zero or less than/equal to timestamp (which also occurs on paused/unpaused
     // transitions), synthesize a projected target time based on the current refresh rate.
-    var targetTimestamp = link.targetTimestamp
+    var targetTimestamp: CFTimeInterval = 0
+    if #available(iOS 10.0, *) {
+      targetTimestamp = link.targetTimestamp
+    }
     if targetTimestamp <= timestamp {
       targetTimestamp = timestamp + (1.0 / refreshRate)
     }

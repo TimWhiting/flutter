@@ -61,6 +61,8 @@ public class DisplayLinkManager: NSObject {
     // If we intend to support configurable preferred FPS, then we should provide API for it. We
     // should delete this code either way.
 
+    // Devices older than iOS 10.3 all have fixed 60 Hz displays.
+    guard #available(iOS 10.3, *) else { return 60.0 }
     let displayLink = CADisplayLink(target: self, selector: #selector(onDisplayLink(_:)))
     displayLink.isPaused = true
     let preferredFPS = displayLink.preferredFramesPerSecond

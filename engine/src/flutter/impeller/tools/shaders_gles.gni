@@ -44,6 +44,10 @@ template("impeller_shaders_gles") {
         intermediates_subdir = "gles"
         mnemonic = "IMPELLERC_GLES2"
       }
+    } else if (is_300 && !is_wasm) {
+      # OpenGL ES is the only backend. The GLES2 shaders provide the reflection.
+      intermediates_subdir = "gles3"
+      mnemonic = "IMPELLERC_GLES3"
     }
     shader_target_flags = [ "--opengl-es" ]
 
@@ -80,9 +84,11 @@ template("impeller_shaders_gles") {
     }
   }
 
-  reflect_gles = "reflect_$target_name"
-  impellerc_reflect(reflect_gles) {
-    impellerc_invocation = ":$impellerc_gles"
+  if (!is_300 || is_wasm) {
+    reflect_gles = "reflect_$target_name"
+    impellerc_reflect(reflect_gles) {
+      impellerc_invocation = ":$impellerc_gles"
+    }
   }
 
   embed_gles_lib = "embed_$target_name"
@@ -113,7 +119,8 @@ template("impeller_shaders_gles") {
       public_deps += [ ":$analyze_lib" ]
     }
 
-    if (!impeller_enable_metal && !impeller_enable_vulkan) {
+    if (!impeller_enable_metal && !impeller_enable_vulkan &&
+        (!is_300 || is_wasm)) {
       public_deps += [ ":$reflect_gles" ]
     }
   }

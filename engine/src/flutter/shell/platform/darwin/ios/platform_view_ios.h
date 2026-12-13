@@ -115,6 +115,12 @@ class PlatformViewIOS final : public PlatformView {
   void SetApplicationLocale(std::string locale) override;
 
   // |PlatformView|
+  sk_sp<GrDirectContext> CreateResourceContext() const override;
+
+  // |PlatformView|
+  void ReleaseResourceContext() const override;
+
+  // |PlatformView|
   std::unique_ptr<VsyncWaiter> CreateVSyncWaiter() override;
 
   // |PlatformView|

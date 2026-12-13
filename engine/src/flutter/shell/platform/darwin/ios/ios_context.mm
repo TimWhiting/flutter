@@ -8,7 +8,12 @@
 
 #include "flutter/fml/logging.h"
 #import "flutter/shell/platform/darwin/common/InternalFlutterSwiftCommon/InternalFlutterSwiftCommon.h"
+#if SHELL_ENABLE_GL
+#include "flutter/shell/platform/darwin/ios/ios_context_gl_impeller.h"
+#endif
+#if SHELL_ENABLE_METAL
 #include "flutter/shell/platform/darwin/ios/ios_context_metal_impeller.h"
+#endif
 #include "flutter/shell/platform/darwin/ios/ios_context_noop.h"
 #include "flutter/shell/platform/darwin/ios/rendering_api_selection.h"
 
@@ -33,6 +38,11 @@ std::unique_ptr<IOSContext> IOSContext::Create(
                                    "Metal. Enabling GPU passthrough in your environment may fix "
                                    "this."];
       return std::make_unique<IOSContextNoop>();
+#if SHELL_ENABLE_GL
+    case IOSRenderingAPI::kOpenGLES:
+      return std::make_unique<IOSContextGLImpeller>(settings);
+#endif
+#if SHELL_ENABLE_METAL
     case IOSRenderingAPI::kMetal:
       switch (backend) {
         case IOSRenderingBackend::kSkia:
@@ -41,6 +51,7 @@ std::unique_ptr<IOSContext> IOSContext::Create(
         case IOSRenderingBackend::kImpeller:
           return std::make_unique<IOSContextMetalImpeller>(settings, is_gpu_disabled_sync_switch);
       }
+#endif
     default:
       break;
   }
@@ -52,6 +63,12 @@ IOSRenderingBackend IOSContext::GetBackend() const {
   // Overridden by Impeller subclasses.
   return IOSRenderingBackend::kSkia;
 }
+
+bool IOSContext::ResourceContextMakeCurrent() {
+  return true;
+}
+
+void IOSContext::ResourceContextClearCurrent() {}
 
 std::shared_ptr<impeller::Context> IOSContext::GetImpellerContext() const {
   return nullptr;

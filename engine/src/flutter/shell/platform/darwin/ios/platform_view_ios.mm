@@ -138,6 +138,17 @@ std::shared_ptr<impeller::Context> PlatformViewIOS::GetImpellerContext() const {
 }
 
 // |PlatformView|
+sk_sp<GrDirectContext> PlatformViewIOS::CreateResourceContext() const {
+  ios_context_->ResourceContextMakeCurrent();
+  return nullptr;
+}
+
+// |PlatformView|
+void PlatformViewIOS::ReleaseResourceContext() const {
+  ios_context_->ResourceContextClearCurrent();
+}
+
+// |PlatformView|
 void PlatformViewIOS::SetSemanticsEnabled(bool enabled) {
   PlatformView::SetSemanticsEnabled(enabled);
 }

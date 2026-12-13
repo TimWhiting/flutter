@@ -134,6 +134,11 @@ template("mac_toolchain") {
       sysroot_flags = invoker.sysroot_flags
     }
 
+    link_sysroot_flags = sysroot_flags
+    if (defined(invoker.link_sysroot_flags)) {
+      link_sysroot_flags = invoker.link_sysroot_flags
+    }
+
     coverage_flags = ""
     if (enable_coverage) {
       coverage_flags = "-fprofile-instr-generate -fcoverage-mapping"
@@ -360,7 +365,7 @@ template("mac_toolchain") {
       lto_object_file = "{{root_out_dir}}/lto_{{target_output_name}}.o"
 
       does_reexport_command = "[ ! -e $dylib -o ! -e $tocname ] || otool -l $dylib | grep -q LC_REEXPORT_DYLIB"
-      link_command = "$ld -shared $sysroot_flags $coverage_flags -Wl,-object_path_lto,$lto_object_file {{ldflags}} -o $dylib -Wl,-filelist,$rspfile {{solibs}} {{libs}} {{frameworks}}"
+      link_command = "$ld -shared $link_sysroot_flags $coverage_flags -Wl,-object_path_lto,$lto_object_file {{ldflags}} -o $dylib -Wl,-filelist,$rspfile {{solibs}} {{libs}} {{frameworks}}"
       replace_command = "if ! cmp -s $temporary_tocname $tocname; then mv $temporary_tocname $tocname"
       extract_toc_command = "{ otool -l $dylib | grep LC_ID_DYLIB -A 5; nm -gP $dylib | cut -f1-2 -d' ' | grep -v U\$\$; true; }"
 
@@ -397,7 +402,7 @@ template("mac_toolchain") {
       outfile = "{{root_out_dir}}/{{target_output_name}}{{output_extension}}"
       rspfile = "$outfile.rsp"
 
-      command = "$ld $sysroot_flags {{ldflags}} $coverage_flags -Xlinker -rpath -Xlinker @executable_path/Frameworks -o $outfile -Wl,-filelist,$rspfile {{solibs}} {{libs}} {{frameworks}}"
+      command = "$ld $link_sysroot_flags {{ldflags}} $coverage_flags -Xlinker -rpath -Xlinker @executable_path/Frameworks -o $outfile -Wl,-filelist,$rspfile {{solibs}} {{libs}} {{frameworks}}"
       description = "LINK $outfile"
       rspfile_content = "{{inputs_newline}}"
       outputs = [ outfile ]
@@ -439,12 +444,17 @@ if (is_ios) {
     cc = "${cxx_prefix}${prefix}/clang"
     cxx = "${cxx_prefix}${prefix}/clang++"
     objc = "${objc_prefix}${prefix}/clang++"
-    ld = "${link_prefix}${prefix}/clang++"
+
+    # LLD does not support armv7, so use the linker from Xcode.
+    ld = "${link_prefix}${prefix}/clang++ -fuse-ld=/usr/bin/ld"
     is_clang = true
 
     sysroot_rel = rebase_path(ios_sdk_path, root_build_dir)
     sysroot_flags =
         "-isysroot $sysroot_rel -miphoneos-version-min=$ios_deployment_target"
+    if (ios_link_sdk_path != "") {
+      link_sysroot_flags = "-isysroot $ios_link_sdk_path -miphoneos-version-min=$ios_deployment_target $ios_arm_compiler_rt"
+    }
   }
 
   # Toolchain used for iOS simulator targets (arm64).
@@ -492,7 +502,9 @@ mac_toolchain("clang_x64") {
   cc = "${cxx_prefix}${prefix}/clang"
   cxx = "${cxx_prefix}${prefix}/clang++"
   objc = "${objc_prefix}${prefix}/clang++"
-  ld = "${link_prefix}${prefix}/clang++"
+
+  # The bundled LLD cannot parse the macOS 27 SDK.
+  ld = "${link_prefix}${prefix}/clang++ -fuse-ld=/usr/bin/ld"
   is_clang = true
 
   sysroot_rel = rebase_path(mac_sdk_path, root_build_dir)
@@ -510,7 +522,9 @@ mac_toolchain("clang_arm64") {
   cc = "${cxx_prefix}${prefix}/clang"
   cxx = "${cxx_prefix}${prefix}/clang++"
   objc = "${objc_prefix}${prefix}/clang++"
-  ld = "${link_prefix}${prefix}/clang++"
+
+  # The bundled LLD cannot parse the macOS 27 SDK.
+  ld = "${link_prefix}${prefix}/clang++ -fuse-ld=/usr/bin/ld"
   is_clang = true
 
   sysroot_rel = rebase_path(mac_sdk_path, root_build_dir)

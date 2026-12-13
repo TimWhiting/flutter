@@ -14,6 +14,7 @@ namespace flutter {
 enum class IOSRenderingAPI {
   kSoftware,
   kMetal,
+  kOpenGLES,
 };
 
 enum class IOSRenderingBackend {

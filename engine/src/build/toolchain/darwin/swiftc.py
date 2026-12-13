@@ -315,7 +315,8 @@ def fix_generated_header(header_path, output_path, src_dir, gen_dir):
           line = line[:span[0]] + import_path + line[span[1]:]
 
       # Handle @import lines.
-      if line.startswith('#if __has_feature(objc_modules)'):
+      # Swift 5.6 checks for `modules`, newer releases for `objc_modules`.
+      if line.startswith(('#if __has_feature(objc_modules)', '#if __has_feature(modules)')):
         assert imports_section is None
         imports_section = (len(header_contents) + 1, 1)
       elif imports_section:
@@ -345,6 +346,75 @@ def fix_generated_header(header_path, output_path, src_dir, gen_dir):
       header_file.write(line)
 
 
+def invoke_swift_compiler_armv7(args, extras_args, build_cache_dir, output_file_map, target_triple):
+  """Compiles a Swift module for 32-bit iOS.
+
+  Swift 5.6 is the last release with a 32-bit iOS standard library, and it only
+  generates Thumb code, which the Xcode 27 linker breaks. So compile the whole
+  module to LLVM IR, switch that to ARM, and compile it with clang.
+  """
+  base = os.path.join(args.target_out_dir, args.module_name)
+  ir_path = os.path.join(build_cache_dir, f'{args.module_name}.ll')
+  header_path = os.path.join(build_cache_dir, os.path.basename(args.header_path))
+
+  command = [
+      f'{args.swift_toolchain_path}/usr/bin/swiftc', '-O',
+      '-parse-as-library', '-module-name', args.module_name, '-sdk', args.sdk_path,
+      '-target', target_triple, '-swift-version', args.swift_version,
+      # The compatibility libraries are prebuilt Thumb code.
+      '-runtime-compatibility-version', 'none',
+      '-whole-module-optimization', '-emit-ir', '-o', ir_path,
+      '-emit-module', '-emit-module-path', f'{base}.swiftmodule',
+      '-emit-objc-header', '-emit-objc-header-path', header_path,
+      '-module-cache-path', ensure_directory(os.path.join(build_cache_dir, 'ModuleCache')),
+      '-Xcc', '-Wno-non-modular-include-in-framework-module',
+      '-Xcc', '-Wno-error=non-modular-include-in-framework-module',
+  ]
+  if args.bridge_header:
+    command.extend(('-import-objc-header', args.bridge_header))
+  for (attr_name, forwarder) in ARGUMENT_FORWARDER_FOR_ATTR:
+    forwarder.forward(command, getattr(args, attr_name), target_triple)
+  # Flags such as -g are fine; newer driver flags are not expected here.
+  subprocess.run(command + extras_args + args.sources, check=True)
+
+  with open(ir_path, encoding='utf8') as stream:
+    ir = stream.read()
+  ir = re.sub(r'(?m)^target triple = .*$', f'target triple = "{target_triple}"', ir)
+  ir = ir.replace('+thumb-mode', '-thumb-mode')
+  with open(ir_path, 'w', encoding='utf8') as stream:
+    stream.write(ir)
+
+  # The build expects one object file per source; put everything in the first.
+  with open(output_file_map, encoding='utf8') as stream:
+    file_map = json.load(stream)
+  objects = [file_map[source]['object'] for source in args.sources]
+  clang = [
+      f'{args.mac_host_toolchain_path}/usr/bin/clang', '-target', target_triple, '-mno-thumb',
+      '-isysroot', args.sdk_path, '-Wno-incompatible-sysroot', '-Wno-override-module', '-O2', '-c'
+  ]
+  subprocess.run(clang + ['-x', 'ir', ir_path, '-o', objects[0]], check=True)
+  for path in objects[1:]:
+    subprocess.run(clang + ['-x', 'c', '/dev/null', '-o', path], check=True)
+
+  # Outputs that only exist for newer compilers.
+  for suffix in ('.SwiftFileList', '.abi.json', '.dia', '.priors', '.swiftdoc', '.swiftsourceinfo',
+                 '.swiftconstvalues'):
+    if not os.path.exists(base + suffix):
+      create_stamp_file(base + suffix)
+  for fragment in file_map.values():
+    for key, path in fragment.items():
+      if key not in ('object', 'index-unit-output-path', 'dependencies') and not os.path.exists(path):
+        create_stamp_file(path)
+      if key == 'dependencies':
+        with FileWriter(path) as stream:
+          stream.write(f'{base}.swiftmodule : {" ".join(args.sources + [args.bridge_header])}\n')
+
+  fix_generated_header(header_path,
+                       args.header_path,
+                       src_dir=os.path.abspath(args.src_dir) + os.path.sep,
+                       gen_dir=os.path.abspath(args.gen_dir) + os.path.sep)
+
+
 def invoke_swift_compiler(args, extras_args, build_cache_dir, output_file_map, target_triple):
   """Invokes Swift compiler to compile module according to `args`.
 
@@ -357,6 +427,10 @@ def invoke_swift_compiler(args, extras_args, build_cache_dir, output_file_map, t
   module is written to a temporary location and then modified to replace
   @import by corresponding #import.
   """
+
+  if args.target_cpu == 'arm':
+    invoke_swift_compiler_armv7(args, extras_args, build_cache_dir, output_file_map, target_triple)
+    return
 
   # Write the $module.SwiftFileList file.
   swift_file_list_path = os.path.join(args.target_out_dir,
@@ -608,7 +682,7 @@ def main(args):
 
   parser.add_argument('--target-cpu',
                       required=True,
-                      choices=['x64', 'arm64'],
+                      choices=['x64', 'arm64', 'arm'],
                       help='target CPU architecture (e.g. "arm64", "x64")')
 
   parser.add_argument('--target-os',
@@ -670,7 +744,7 @@ def main(args):
 
   parsed, extras = parser.parse_known_args(args)
 
-  cpu = 'x86_64' if parsed.target_cpu == 'x64' else parsed.target_cpu
+  cpu = {'x64': 'x86_64', 'arm': 'armv7'}.get(parsed.target_cpu, parsed.target_cpu)
   simulator = '-simulator' if parsed.use_simulator else ''
   target_triple = f'{cpu}-{parsed.target_os}{parsed.deployment_target}{simulator}'
 

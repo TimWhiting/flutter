@@ -84,6 +84,14 @@ class IOSContext {
   virtual std::unique_ptr<Texture> CreateExternalTexture(int64_t texture_id,
                                                          NSObject<FlutterTexture>* texture) = 0;
 
+  //----------------------------------------------------------------------------
+  /// @brief      Prepares the calling (IO) thread for uploading textures. Only
+  ///             needed for rendering APIs with a per-thread context.
+  ///
+  virtual bool ResourceContextMakeCurrent();
+
+  virtual void ResourceContextClearCurrent();
+
   virtual std::shared_ptr<impeller::Context> GetImpellerContext() const;
 
   virtual std::shared_ptr<impeller::AiksContext> GetAiksContext() const;

@@ -6,6 +6,7 @@
 #define FLUTTER_SHELL_PLATFORM_DARWIN_COMMON_FRAMEWORK_SOURCE_FLUTTERSTANDARDCODECHELPER_H_
 
 #include <CoreFoundation/CoreFoundation.h>
+#include <objc/NSObjCRuntime.h>
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -60,25 +61,25 @@ typedef enum {
 ///\name Reader Helpers
 ///@{
 
-void FlutterStandardCodecHelperReadAlignment(unsigned long* location,
+void FlutterStandardCodecHelperReadAlignment(NSUInteger* location,
                                              uint8_t alignment);
 
-void FlutterStandardCodecHelperReadBytes(unsigned long* location,
-                                         unsigned long length,
+void FlutterStandardCodecHelperReadBytes(NSUInteger* location,
+                                         NSUInteger length,
                                          void* destination,
                                          CFDataRef data);
 
-uint8_t FlutterStandardCodecHelperReadByte(unsigned long* location,
+uint8_t FlutterStandardCodecHelperReadByte(NSUInteger* location,
                                            CFDataRef data);
 
-uint32_t FlutterStandardCodecHelperReadSize(unsigned long* location,
+uint32_t FlutterStandardCodecHelperReadSize(NSUInteger* location,
                                             CFDataRef data);
 
-CFStringRef FlutterStandardCodecHelperReadUTF8(unsigned long* location,
+CFStringRef FlutterStandardCodecHelperReadUTF8(NSUInteger* location,
                                                CFDataRef data);
 
 CFTypeRef FlutterStandardCodecHelperReadValueOfType(
-    unsigned long* location,
+    NSUInteger* location,
     CFDataRef data,
     uint8_t type,
     CFTypeRef (*ReadValue)(CFTypeRef),
@@ -95,7 +96,7 @@ void FlutterStandardCodecHelperWriteByte(CFMutableDataRef data, uint8_t value);
 
 void FlutterStandardCodecHelperWriteBytes(CFMutableDataRef data,
                                           const void* bytes,
-                                          unsigned long length);
+                                          NSUInteger length);
 
 void FlutterStandardCodecHelperWriteSize(CFMutableDataRef data, uint32_t size);
 

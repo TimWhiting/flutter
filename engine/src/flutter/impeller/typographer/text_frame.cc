@@ -59,6 +59,16 @@ Rational TextFrame::RoundScaledFontSize(Scalar scale) {
   // An arbitrarily chosen maximum text scale to ensure that regardless of the
   // CTM, a glyph will fit in the atlas. If we clamp significantly, this may
   // reduce fidelity but is preferable to the alternative of failing to render.
+#if defined(FML_OS_IOS) && defined(__arm__)
+  // Adding glyphs to the atlas is slow on these GPUs, so use few sizes and let
+  // the GPU scale down from the next larger one. Otherwise text that is being
+  // animated needs new glyphs in every frame.
+  if (scale > 0) {
+    const Scalar step = scale <= 2 ? 25 : 100;  // 1/8 or 1/2
+    return Rational(std::ceil((scale * kDenominator - 1) / step) * step,
+                    kDenominator);
+  }
+#endif
   Rational result = Rational(std::round(scale * kDenominator), kDenominator);
   return result < kZero ? kZero : result;
 }

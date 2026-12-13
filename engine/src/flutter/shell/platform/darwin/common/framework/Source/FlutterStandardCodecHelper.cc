@@ -15,7 +15,7 @@
 //
 // NOLINTBEGIN(google-runtime-int)
 
-void FlutterStandardCodecHelperReadAlignment(unsigned long* location,
+void FlutterStandardCodecHelperReadAlignment(NSUInteger* location,
                                              uint8_t alignment) {
   uint8_t mod = *location % alignment;
   if (mod) {
@@ -30,8 +30,8 @@ static uint8_t PeekByte(unsigned long location, CFDataRef data) {
   return result;
 }
 
-void FlutterStandardCodecHelperReadBytes(unsigned long* location,
-                                         unsigned long length,
+void FlutterStandardCodecHelperReadBytes(NSUInteger* location,
+                                         NSUInteger length,
                                          void* destination,
                                          CFDataRef data) {
   CFRange range = CFRangeMake(*location, length);
@@ -39,14 +39,14 @@ void FlutterStandardCodecHelperReadBytes(unsigned long* location,
   *location += length;
 }
 
-uint8_t FlutterStandardCodecHelperReadByte(unsigned long* location,
+uint8_t FlutterStandardCodecHelperReadByte(NSUInteger* location,
                                            CFDataRef data) {
   uint8_t value;
   FlutterStandardCodecHelperReadBytes(location, 1, &value, data);
   return value;
 }
 
-uint32_t FlutterStandardCodecHelperReadSize(unsigned long* location,
+uint32_t FlutterStandardCodecHelperReadSize(NSUInteger* location,
                                             CFDataRef data) {
   uint8_t byte = FlutterStandardCodecHelperReadByte(location, data);
   if (byte < 254) {
@@ -62,8 +62,8 @@ uint32_t FlutterStandardCodecHelperReadSize(unsigned long* location,
   }
 }
 
-static CFDataRef ReadDataNoCopy(unsigned long* location,
-                                unsigned long length,
+static CFDataRef ReadDataNoCopy(NSUInteger* location,
+                                NSUInteger length,
                                 CFDataRef data) {
   CFDataRef result = CFDataCreateWithBytesNoCopy(
       kCFAllocatorDefault, CFDataGetBytePtr(data) + *location, length,
@@ -72,7 +72,7 @@ static CFDataRef ReadDataNoCopy(unsigned long* location,
   return static_cast<CFDataRef>(CFAutorelease(result));
 }
 
-CFStringRef FlutterStandardCodecHelperReadUTF8(unsigned long* location,
+CFStringRef FlutterStandardCodecHelperReadUTF8(NSUInteger* location,
                                                CFDataRef data) {
   uint32_t size = FlutterStandardCodecHelperReadSize(location, data);
   CFDataRef bytes = ReadDataNoCopy(location, size, data);
@@ -85,7 +85,7 @@ CFStringRef FlutterStandardCodecHelperReadUTF8(unsigned long* location,
 // directly to FlutterStandardCodecHelperReadValueOfType, otherwise recurse to
 // objc.
 static inline CFTypeRef FastReadValue(
-    unsigned long* location,
+    NSUInteger* location,
     CFDataRef data,
     CFTypeRef (*ReadValue)(CFTypeRef),
     CFTypeRef (*ReadTypedDataOfType)(FlutterStandardField, CFTypeRef),
@@ -101,7 +101,7 @@ static inline CFTypeRef FastReadValue(
 }
 
 CFTypeRef FlutterStandardCodecHelperReadValueOfType(
-    unsigned long* location,
+    NSUInteger* location,
     CFDataRef data,
     uint8_t type,
     CFTypeRef (*ReadValue)(CFTypeRef),
@@ -181,7 +181,7 @@ void FlutterStandardCodecHelperWriteByte(CFMutableDataRef data, uint8_t value) {
 
 void FlutterStandardCodecHelperWriteBytes(CFMutableDataRef data,
                                           const void* bytes,
-                                          unsigned long length) {
+                                          NSUInteger length) {
   CFDataAppendBytes(data, static_cast<const UInt8*>(bytes), length);
 }
 

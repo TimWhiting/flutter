@@ -1,0 +1,3 @@
+source_set("ios9_compat") {
+  sources = [ "ios9_compat.c" ]
+}

@@ -33,8 +33,10 @@ static BOOL DoesHardwareSupportWideGamut() {
   static BOOL result = NO;
   static dispatch_once_t once_token = 0;
   dispatch_once(&once_token, ^{
+#if SHELL_ENABLE_METAL
     id<MTLDevice> device = MTLCreateSystemDefaultDevice();
     result = [device supportsFamily:MTLGPUFamilyApple2];
+#endif
   });
   return result;
 }

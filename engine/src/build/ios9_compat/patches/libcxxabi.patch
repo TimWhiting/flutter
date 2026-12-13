@@ -1,0 +1,13 @@
+diff --git a/src/cxa_personality.cpp b/src/cxa_personality.cpp
+index 5f6e75c..fd4d903 100644
+--- a/src/cxa_personality.cpp
++++ b/src/cxa_personality.cpp
+@@ -660,7 +660,7 @@ static void scan_eh_tab(scan_results &results, _Unwind_Action actions,
+     //       dwarf emission
+     // Parse LSDA header.
+     uint8_t lpStartEncoding = *lsda++;
+-    const uint8_t* lpStart = lpStartEncoding == DW_EH_PE_omit
++    [[maybe_unused]] const uint8_t* lpStart = lpStartEncoding == DW_EH_PE_omit
+                                  ? (const uint8_t*)funcStart
+                                  : (const uint8_t*)readEncodedPointer(&lsda, lpStartEncoding, base);
+     uint8_t ttypeEncoding = *lsda++;

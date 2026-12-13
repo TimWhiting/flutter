@@ -13,12 +13,15 @@
 #include "flutter/fml/logging.h"
 #import "flutter/shell/platform/darwin/common/InternalFlutterSwiftCommon/InternalFlutterSwiftCommon.h"
 #import "flutter/shell/platform/darwin/common/framework/Headers/FlutterMacros.h"
+#if SHELL_ENABLE_METAL
 #include "flutter/shell/platform/darwin/ios/framework/Source/FlutterMetalLayer.h"
+#endif
 
 FLUTTER_ASSERT_ARC
 
 namespace flutter {
 
+#if SHELL_ENABLE_METAL
 bool ShouldUseMetalRenderer() {
   bool ios_version_supports_metal = false;
   if (@available(iOS METAL_IOS_VERSION_BASELINE, *)) {
@@ -28,7 +31,12 @@ bool ShouldUseMetalRenderer() {
   return ios_version_supports_metal;
 }
 
+#endif  // SHELL_ENABLE_METAL
+
 IOSRenderingAPI GetRenderingAPIForProcess(bool force_software) {
+#if !SHELL_ENABLE_METAL
+  return IOSRenderingAPI::kOpenGLES;
+#else
 #if TARGET_OS_SIMULATOR
   if (force_software) {
     return IOSRenderingAPI::kSoftware;
@@ -54,12 +62,16 @@ IOSRenderingAPI GetRenderingAPIForProcess(bool force_software) {
   FML_CHECK(false) << "Metal may only be unavailable on simulators";
   return IOSRenderingAPI::kSoftware;
 #endif  // TARGET_OS_SIMULATOR
+#endif  // !SHELL_ENABLE_METAL
 }
 
 Class GetCoreAnimationLayerClassForRenderingAPI(IOSRenderingAPI rendering_api) {
   switch (rendering_api) {
     case IOSRenderingAPI::kSoftware:
       return [CALayer class];
+    case IOSRenderingAPI::kOpenGLES:
+      return [CAEAGLLayer class];
+#if SHELL_ENABLE_METAL
     case IOSRenderingAPI::kMetal:
       if (@available(iOS METAL_IOS_VERSION_BASELINE, *)) {
         if ([FlutterMetalLayer enabled]) {
@@ -70,6 +82,7 @@ Class GetCoreAnimationLayerClassForRenderingAPI(IOSRenderingAPI rendering_api) {
       }
       FML_CHECK(false) << "Metal availability should already have been checked";
       break;
+#endif
     default:
       break;
   }
