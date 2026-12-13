@@ -77,7 +77,7 @@ FLUTTER_ASSERT_ARC
 
 - (FlutterEngine*)makeEngine {
   NSString* engineName =
-      [NSString stringWithFormat:@"%@.%lu", self.name, ++self.enginesCreatedCount];
+      [NSString stringWithFormat:@"%@.%lu", self.name, (unsigned long)++self.enginesCreatedCount];
   return [[FlutterEngine alloc] initWithName:engineName project:self.project];
 }
 

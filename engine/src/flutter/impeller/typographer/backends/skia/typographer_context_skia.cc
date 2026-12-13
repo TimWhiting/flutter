@@ -222,8 +222,15 @@ static absl::StatusOr<ISize> ComputeNextAtlasSize(
     int64_t max_texture_height) {
   // Because we can't grow the skyline packer horizontally, pick a reasonable
   // large width for all atlases.
+#if defined(FML_OS_IOS) && defined(__arm__)
+  // These GPUs' driver converts the whole texture on the CPU whenever a glyph
+  // is added. At 4096x1024 that takes over a second.
+  static constexpr int64_t kAtlasWidth = 1020;
+  static constexpr int64_t kMinAtlasHeight = 252;
+#else
   static constexpr int64_t kAtlasWidth = 4096;
   static constexpr int64_t kMinAtlasHeight = 1024;
+#endif
 
   ISize current_size = ISize(kAtlasWidth, kMinAtlasHeight);
   if (atlas_context->GetAtlasSize().height > current_size.height) {

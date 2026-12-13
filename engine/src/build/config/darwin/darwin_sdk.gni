@@ -66,6 +66,13 @@ declare_args() {
   # The path to iOS SDK Swift libraries.
   ios_swift_lib_paths = []
 
+  # SDK to link 32-bit iOS builds against. Linking against an old SDK catches
+  # uses of system functions the device does not have.
+  ios_link_sdk_path = ""
+
+  # Path to a libclang_rt.ios.a with an armv7 slice, such as the one in Xcode.
+  ios_arm_compiler_rt = ""
+
   # Version of iOS that we're targeting for tests.
   # iOS 15.0 is the earliest version that allows swift testing tests to be loaded
   # from dylibs without crashing.
@@ -180,6 +187,8 @@ if (is_ios) {
 darwin_target_arch = current_cpu
 if (darwin_target_arch == "x64") {
   darwin_target_arch = "x86_64"
+} else if (darwin_target_arch == "arm") {
+  darwin_target_arch = "armv7"
 }
 darwin_target_sim = ""
 if (is_ios && use_ios_simulator) {

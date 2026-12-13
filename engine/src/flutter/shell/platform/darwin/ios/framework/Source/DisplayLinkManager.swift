@@ -80,6 +80,12 @@ final class DisplayLinkManager: NSObject, @unchecked Sendable {
     }
   }
 
+  /// Devices older than iOS 10.3 all have fixed 60 Hz displays.
+  private static var maximumFramesPerSecond: Double {
+    guard #available(iOS 10.3, *) else { return 60.0 }
+    return Double(UIScreen.main.maximumFramesPerSecond)
+  }
+
   private var _displayRefreshRate: Double
   private let refreshRateLock = NSLock()
 
@@ -102,7 +108,7 @@ final class DisplayLinkManager: NSObject, @unchecked Sendable {
         forInfoDictionaryKey: DisplayLinkManager.disableMinimumFrameDurationOnPhoneKey
       ) as? Bool ?? false
 
-    self._displayRefreshRate = Double(UIScreen.main.maximumFramesPerSecond)
+    self._displayRefreshRate = DisplayLinkManager.maximumFramesPerSecond
     super.init()
 
     startObservingDisplayConfigurationChanges()
@@ -130,7 +136,7 @@ final class DisplayLinkManager: NSObject, @unchecked Sendable {
   private func startObservingDisplayConfigurationChanges() {
     let handleChange: (Notification) -> Void = { [weak self] _ in
       guard let self = self else { return }
-      self.displayRefreshRate = Double(UIScreen.main.maximumFramesPerSecond)
+      self.displayRefreshRate = DisplayLinkManager.maximumFramesPerSecond
     }
     observers = [
       NotificationCenter.default.addObserver(
@@ -140,11 +146,14 @@ final class DisplayLinkManager: NSObject, @unchecked Sendable {
         forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: .main,
         using: handleChange),
       NotificationCenter.default.addObserver(
-        forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main,
-        using: handleChange),
-      NotificationCenter.default.addObserver(
         forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main,
         using: handleChange),
     ]
+    if #available(iOS 11.0, *) {
+      observers.append(
+        NotificationCenter.default.addObserver(
+          forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main,
+          using: handleChange))
+    }
   }
 }

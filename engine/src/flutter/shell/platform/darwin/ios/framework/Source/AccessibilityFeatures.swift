@@ -2,7 +2,9 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import Accessibility
+#if compiler(>=6.0)
+import Accessibility  // Not present on iOS 9.
+#endif
 import Foundation
 import UIKit
 
@@ -75,23 +77,32 @@ class AccessibilityFeatures: NSObject {
             AccessibilityFeatures.reduceMotionStatusDidChangeNotification,
             AccessibilityFeatures.boldTextStatusDidChangeNotification,
             AccessibilityFeatures.darkerSystemColorsStatusDidChangeNotification,
-            AccessibilityFeatures.onOffSwitchLabelsDidChangeNotification,
-            AccessibilityFeatures.videosAutoPlayStatusDidChangeNotification,
         ]
         
+        if #available(iOS 13.0, *) {
+            names.append(contentsOf: [
+                AccessibilityFeatures.onOffSwitchLabelsDidChangeNotification,
+                AccessibilityFeatures.videosAutoPlayStatusDidChangeNotification,
+            ])
+        }
+#if compiler(>=6.0)
         if #available(iOS 18.0, *) {
             names.append(contentsOf: [
                 AccessibilityFeatures.animatedImagesAutoPlayStatusDidChangeNotification,
                 AccessibilityFeatures.deterministicCursorStatusDidChangeNotification,
             ])
         }
-        
+#endif
+
         return names
     }
     
     /// Notification name for changes to `VoiceOver` status.
     @objc static var voiceOverStatusDidChangeNotification: String {
-        return UIAccessibility.voiceOverStatusDidChangeNotification.rawValue
+        if #available(iOS 11.0, *) {
+            return UIAccessibility.voiceOverStatusDidChangeNotification.rawValue
+        }
+        return "UIAccessibilityVoiceOverStatusChanged"
     }
     
     /// Whether `VoiceOver` is running.
@@ -160,54 +171,70 @@ class AccessibilityFeatures: NSObject {
     }
     
     /// Notification name for changes to `On/Off Labels` setting.
+    @available(iOS 13.0, *)
     @objc static var onOffSwitchLabelsDidChangeNotification: String {
         return UIAccessibility.onOffSwitchLabelsDidChangeNotification.rawValue
     }
     
     /// Whether `On/Off Labels` setting is enabled.
     @objc func isOnOffSwitchLabelsEnabled() -> Bool {
-        return UIAccessibility.isOnOffSwitchLabelsEnabled
+        if #available(iOS 13.0, *) {
+            return UIAccessibility.isOnOffSwitchLabelsEnabled
+        }
+        return false
     }
     
     /// Notification name for changes to `Auto-Play Animated Images` setting.
+#if compiler(>=6.0)
     @available(iOS 18.0, *)
     @objc static var animatedImagesAutoPlayStatusDidChangeNotification: String {
         return AccessibilitySettings.animatedImagesEnabledDidChangeNotification.rawValue
     }
+#endif
     
     /// Whether `Auto-Play Animated Images` setting is enabled.
     ///
     /// Defaults to `true` on iOS versions earlier than 18.
     @objc func isAnimatedImagesAutoPlayEnabled() -> Bool {
+#if compiler(>=6.0)
         if #available(iOS 18.0, *) {
             return AccessibilitySettings.animatedImagesEnabled
         }
+#endif
         return true
     }
     
     /// Notification name for changes to `Auto-Play Video Previews` setting.
+    @available(iOS 13.0, *)
     @objc static var videosAutoPlayStatusDidChangeNotification: String {
         return UIAccessibility.videoAutoplayStatusDidChangeNotification.rawValue
     }
     
     /// Whether `Auto-Play Video Previews` setting is enabled.
     @objc func isVideosAutoPlayEnabled() -> Bool {
-        return UIAccessibility.isVideoAutoplayEnabled
+        if #available(iOS 13.0, *) {
+            return UIAccessibility.isVideoAutoplayEnabled
+        }
+        return true
     }
     
     /// Notification name for changes to `Prefer Non-Blinking Cursor` setting.
+#if compiler(>=6.0)
     @available(iOS 18.0, *)
     @objc static var deterministicCursorStatusDidChangeNotification: String {
         return AccessibilitySettings.prefersNonBlinkingTextInsertionIndicatorDidChangeNotification.rawValue
     }
+#endif
     
     /// Whether `Prefer Non-Blinking Cursor` setting is enabled.
     ///
     /// Defaults to `false` on iOS versions earlier than 18.
     @objc func isDeterministicCursorEnabled() -> Bool {
+#if compiler(>=6.0)
         if #available(iOS 18.0, *) {
             return AccessibilitySettings.prefersNonBlinkingTextInsertionIndicator
         }
+#endif
         return false
     }
 }

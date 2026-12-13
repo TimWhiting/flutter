@@ -13,13 +13,16 @@
 #include "flutter/fml/logging.h"
 #import "flutter/shell/platform/darwin/common/InternalFlutterSwiftCommon/InternalFlutterSwiftCommon.h"
 #import "flutter/shell/platform/darwin/common/framework/Headers/FlutterMacros.h"
+#if SHELL_ENABLE_METAL
 #include "flutter/shell/platform/darwin/ios/framework/Source/FlutterMetalLayer.h"
+#endif
 
 FLUTTER_ASSERT_ARC
 
 namespace flutter {
 namespace {
 
+#if SHELL_ENABLE_METAL
 bool IsMetalAvailable() {
   bool ios_version_supports_metal = false;
   if (@available(iOS METAL_IOS_VERSION_BASELINE, *)) {
@@ -28,10 +31,14 @@ bool IsMetalAvailable() {
   }
   return ios_version_supports_metal;
 }
+#endif
 
 }  // namespace
 
 Class GetCoreAnimationLayerClass() {
+#if !SHELL_ENABLE_METAL
+  return [CAEAGLLayer class];
+#else
   static bool metal_available = IsMetalAvailable();
   FML_CHECK(metal_available)
       << "Metal is unavailable. On a simulator this means the host environment "
@@ -46,6 +53,7 @@ Class GetCoreAnimationLayerClass() {
   }
   FML_CHECK(false) << "Metal availability should already have been checked";
   return [CALayer class];
+#endif  // !SHELL_ENABLE_METAL
 }
 
 }  // namespace flutter

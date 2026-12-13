@@ -20,6 +20,11 @@
 #define NS_ASSUME_NONNULL_END _Pragma("clang assume_nonnull end")
 #endif  // defined(NS_ASSUME_NONNULL_BEGIN)
 
+// Missing from SDKs older than iOS 15.
+#ifndef NS_SWIFT_UI_ACTOR
+#define NS_SWIFT_UI_ACTOR
+#endif
+
 /**
  * Indicates that the API has been deprecated for the specified reason. Code
  * that uses the deprecated API will continue to work as before. However, the

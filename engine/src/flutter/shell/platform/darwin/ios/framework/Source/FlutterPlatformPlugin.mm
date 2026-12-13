@@ -373,7 +373,11 @@ static void SetStatusBarStyleForSharedApplication(UIStatusBarStyle style) {
   if ([brightness isEqualToString:@"Brightness.dark"]) {
     statusBarStyle = UIStatusBarStyleLightContent;
   } else if ([brightness isEqualToString:@"Brightness.light"]) {
-    statusBarStyle = UIStatusBarStyleDarkContent;
+    if (@available(iOS 13.0, *)) {
+      statusBarStyle = UIStatusBarStyleDarkContent;
+    } else {
+      statusBarStyle = UIStatusBarStyleDefault;
+    }
   } else {
     return;
   }
@@ -473,6 +477,7 @@ static void SetStatusBarStyleForSharedApplication(UIStatusBarStyle style) {
 }
 
 - (void)showTranslateViewControllerForTerm:(NSString*)term {
+#if !defined(__arm__)
   if (@available(iOS 17.4, *)) {
     if (term.length == 0) {
       return;
@@ -499,6 +504,7 @@ static void SetStatusBarStyleForSharedApplication(UIStatusBarStyle style) {
     [flutterViewController.view addSubview:translateViewController.view];
     [translateViewController didMoveToParentViewController:flutterViewController];
   }
+#endif
 }
 
 - (UITextField*)textField {

@@ -183,7 +183,9 @@ final class PlatformViewMutator: NSObject {
         let isRoundedSuperellipse = innermostClip?.isRoundedSuperellipse ?? false
         pendingClipRRects.removeAll()
         visualEffectView.layer.cornerRadius = cornerRadius
-        visualEffectView.layer.cornerCurve = isRoundedSuperellipse ? .continuous : .circular
+        if #available(iOS 13.0, *) {
+          visualEffectView.layer.cornerCurve = isRoundedSuperellipse ? .continuous : .circular
+        }
         visualEffectView.clipsToBounds = true
 
         if let filter = PlatformViewFilter(

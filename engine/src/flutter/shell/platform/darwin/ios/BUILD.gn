@@ -18,9 +18,9 @@ _flutter_framework_dir = "$root_out_dir/Flutter.framework"
 
 shell_gpu_configuration("ios_gpu_configuration") {
   enable_software = true
-  enable_gl = false
+  enable_gl = shell_enable_gl
   enable_vulkan = false
-  enable_metal = true
+  enable_metal = shell_enable_metal
 }
 
 # The headers that will be copied to the Flutter.framework and be accessed
@@ -84,6 +84,10 @@ source_set("InternalFlutterSwift") {
     "framework/Source/UIPressProxy.swift",
     "framework/Source/VSyncClient.swift",
   ]
+  if (current_cpu == "arm") {
+    # Needs the iOS 17.4 SDK.
+    sources -= [ "framework/Source/TranslateViewController.swift" ]
+  }
   public = _flutter_framework_headers + framework_common_headers + [
              # Imported by the bridging header. These are defined in
              # :flutter_framework_source.
@@ -97,6 +101,12 @@ source_set("flutter_framework_source") {
   visibility = [ ":*" ]
   cflags_objc = flutter_cflags_objc
   cflags_objcc = flutter_cflags_objcc
+  if (current_cpu == "arm") {
+    cflags_objcc += [
+      "-include",
+      rebase_path("framework/Source/ios9_sdk_compat.h", root_build_dir),
+    ]
+  }
 
   defines = [ "FLUTTER_FRAMEWORK=1" ]
   public_configs = [
@@ -105,8 +115,11 @@ source_set("flutter_framework_source") {
   ]
   configs += [
     "//flutter/shell/platform/darwin/common:config",
-    "//build/config/ios:ios_application_extension",
   ]
+  if (current_cpu != "arm") {
+    # The iOS 14.5 SDK rejects openURL here, even behind a runtime check.
+    configs += [ "//build/config/ios:ios_application_extension" ]
+  }
 
   sources = [
     "framework/Source/FlutterAppDelegate.mm",
@@ -216,6 +229,29 @@ source_set("flutter_framework_source") {
   ]
   sources += _flutter_framework_headers
 
+  if (!shell_enable_metal) {
+    # 32-bit devices draw with OpenGL ES.
+    sources -= [
+      "framework/Source/FlutterMetalLayer.h",
+      "framework/Source/FlutterMetalLayer.mm",
+      "ios_context_metal_impeller.h",
+      "ios_context_metal_impeller.mm",
+      "ios_external_texture_metal.h",
+      "ios_external_texture_metal.mm",
+      "ios_surface_metal_impeller.h",
+      "ios_surface_metal_impeller.mm",
+    ]
+    sources += [
+      "framework/Source/ios9_sdk_compat.cc",
+      "framework/Source/ios9_sdk_compat.h",
+      "framework/Source/ios9_uikit_compat.mm",
+      "ios_context_gl_impeller.h",
+      "ios_context_gl_impeller.mm",
+      "ios_surface_gl_impeller.h",
+      "ios_surface_gl_impeller.mm",
+    ]
+  }
+
   frameworks = [
     "AudioToolbox.framework",
     "CoreMedia.framework",
@@ -242,7 +278,6 @@ source_set("flutter_framework_source") {
     "//flutter/shell/platform/common:common_cpp_input",
     "//flutter/shell/platform/darwin/common",
     "//flutter/shell/platform/darwin/common:framework_common",
-    "//flutter/shell/platform/darwin/graphics",
     "//flutter/shell/platform/embedder:embedder_as_internal_library",
     "//flutter/shell/profiling",
     "//flutter/third_party/icu",
@@ -252,6 +287,13 @@ source_set("flutter_framework_source") {
     ":InternalFlutterSwift",
     ":flutter_engine_bindings",
   ]
+  if (shell_enable_metal) {
+    deps += [ "//flutter/shell/platform/darwin/graphics" ]
+  } else {
+    deps += [ "//flutter/impeller" ]
+    frameworks -= [ "IOSurface.framework" ]  # Private before iOS 11.
+    frameworks += [ "OpenGLES.framework" ]
+  }
 }
 
 if (enable_ios_unittests) {
@@ -445,7 +487,35 @@ shared_library("create_flutter_framework_dylib") {
   deps = [ ":flutter_framework_source" ]
 
   public_configs = [ "//flutter:config" ]
-  configs += [ "//build/config/ios:ios_application_extension" ]
+
+  if (current_cpu == "arm") {
+    # UIKit classes added after iOS 9. They are weak references, so they are nil
+    # on older systems.
+    _optional_classes = [
+      "UIAction",
+      "UICommand",
+      "UIEditMenuConfiguration",
+      "UIEditMenuInteraction",
+      "UIHoverGestureRecognizer",
+      "UIImpactFeedbackGenerator",
+      "UIIndirectScribbleInteraction",
+      "UIMenu",
+      "UINotificationFeedbackGenerator",
+      "UIScribbleInteraction",
+      "UISelectionFeedbackGenerator",
+      "UITextInteraction",
+      "UITextPlaceholder",
+      "UIWindowScene",
+      "UIWindowSceneGeometryPreferencesIOS",
+    ]
+    foreach(name, _optional_classes) {
+      ldflags += [ "-Wl,-U,_OBJC_CLASS_\$_$name" ]
+    }
+    ldflags += [ "-Wl,-U,_OBJC_METACLASS_\$_UITextPlaceholder" ]
+  }
+  if (current_cpu != "arm") {
+    configs += [ "//build/config/ios:ios_application_extension" ]
+  }
 }
 
 copy("copy_dylib") {
@@ -551,9 +621,14 @@ shared_library("copy_and_verify_framework_module") {
   cflags_objc = [ "-F$framework_search_path" ]
   ldflags = [
     "-F$framework_search_path",
-    "-Xlinker",
-    "-fatal_warnings",
   ]
+  if (current_cpu != "arm") {
+    # Linking against the iOS 9.3 SDK always warns.
+    ldflags += [
+      "-Xlinker",
+      "-fatal_warnings",
+    ]
+  }
 
   sources = [ "framework/Source/FlutterUmbrellaImport.m" ]
   deps = [

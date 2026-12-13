@@ -116,6 +116,17 @@ Scalar AttractToOne(Scalar x) {
   return x;
 }
 
+// Whether glyphs are in the atlas at the size they are drawn at.
+bool AtlasScaleIsExact(const Matrix& transform) {
+#if defined(FML_OS_IOS) && defined(__arm__)
+  const Scalar scale = transform.GetMaxBasisLengthXY();
+  return std::abs(static_cast<Scalar>(TextFrame::RoundScaledFontSize(scale)) -
+                  scale) < 0.006f;
+#else
+  return true;
+#endif
+}
+
 }  // namespace
 
 size_t TextContents::ComputeVertexData(
@@ -137,7 +148,8 @@ size_t TextContents::ComputeVertexData(
                                                 Point{0, 1}, Point{1, 1}};
 
   ISize atlas_size = atlas->GetTexture()->GetSize();
-  bool is_translation_scale = entity_offset_transform.IsTranslationScaleOnly();
+  bool is_translation_scale = entity_offset_transform.IsTranslationScaleOnly() &&
+                              AtlasScaleIsExact(entity_offset_transform);
   Matrix basis_transform = entity_offset_transform.Basis();
 
   VS::PerVertexData vtx;
@@ -317,7 +329,8 @@ bool TextContents::Render(const ContentContext& renderer,
   frame_info.mvp =
       Entity::GetShaderTransform(entity.GetShaderClipDepth(), pass, Matrix());
   const Matrix& entity_transform = entity.GetTransform();
-  bool is_translation_scale = entity_transform.IsTranslationScaleOnly();
+  bool is_translation_scale = entity_transform.IsTranslationScaleOnly() &&
+                              AtlasScaleIsExact(entity_transform);
 
   VS::BindFrameInfo(
       pass, renderer.GetTransientsDataBuffer().EmplaceUniform(frame_info));

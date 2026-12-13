@@ -382,10 +382,12 @@ static NSString* const kGestureBlockingPolicyFallbackToPluginDefault = @"fallbac
 }
 
 - (MTLPixelFormat)flutterViewPixelFormat {
+#if SHELL_ENABLE_METAL
   CALayer* layer = _flutterViewLayer;
   if ([layer isKindOfClass:[CAMetalLayer class]]) {
     return ((CAMetalLayer*)layer).pixelFormat;
   }
+#endif
   return MTLPixelFormatBGRA8Unorm;
 }
 

@@ -16,6 +16,9 @@ if (is_win) {
 
 import("//build/config/c++/c++.gni")
 import("//build/config/compiler/compiler.gni")
+if (is_ios) {
+  import("//build/config/darwin/darwin_sdk.gni")
+}
 import("//build/config/profiler.gni")
 import("//build/config/sanitizers/sanitizers.gni")
 import("//build/toolchain/ccache.gni")
@@ -204,6 +207,17 @@ config("compiler") {
         common_mac_flags += [ "--target=arm64-apple-darwin" ]
       } else if (current_cpu == "x64") {
         common_mac_flags += [ "--target=x86_64-apple-darwin" ]
+      } else if (current_cpu == "arm") {
+        # Everything must be ARM, not Thumb: the Xcode 27 linker drops the
+        # Thumb bit on function pointers stored in data.
+        common_mac_flags += [
+          "--target=armv7-apple-ios$ios_deployment_target",
+          "-mno-thumb",
+
+          # The 14.5 SDK has armv7 stubs but does not list the architecture.
+          "-Wno-incompatible-sysroot",
+          "-faligned-allocation",
+        ]
       }
     }
 
@@ -829,7 +843,18 @@ if (is_win) {
     # When compiling Objective-C, warns if a method is used whose
     # availability is newer than the deployment target. This is not
     # required when compiling Chrome for iOS.
-    default_warning_flags += [ "-Wunguarded-availability" ]
+    if (is_ios && current_cpu == "arm") {
+      # Missing functions come from //build/ios9_compat, or fail to link
+      # against the iOS 9.3 SDK (see ios_link_sdk_path). Newer Objective-C
+      # methods still need @available checks and do get a warning.
+      default_warning_flags += [
+        "-Wunguarded-availability",
+        "-Wno-error=unguarded-availability",
+        "-Wno-error=unguarded-availability-new",
+      ]
+    } else {
+      default_warning_flags += [ "-Wunguarded-availability" ]
+    }
   }
 
   if (allow_deprecated_api_calls) {

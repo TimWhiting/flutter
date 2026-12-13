@@ -11,6 +11,7 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @class FlutterEngine;
+@class UIWindowSceneGeometry;
 
 /**
  * A protocol for delegates that handle `UISceneDelegate` and `UIWindowSceneDelegate` life-cycle

@@ -111,6 +111,7 @@ FLUTTER_ASSERT_ARC
 }
 
 - (MTLPixelFormat)pixelFormat {
+#if SHELL_ENABLE_METAL
   if ([self.layer isKindOfClass:[CAMetalLayer class]]) {
 // It is a known Apple bug that CAMetalLayer incorrectly reports its supported
 // SDKs. It is, in fact, available since iOS 8.
@@ -119,6 +120,7 @@ FLUTTER_ASSERT_ARC
     CAMetalLayer* layer = (CAMetalLayer*)self.layer;
     return layer.pixelFormat;
   }
+#endif
   return MTLPixelFormatBGRA8Unorm;
 }
 - (BOOL)isWideGamutSupported {
@@ -157,6 +159,7 @@ FLUTTER_ASSERT_ARC
   return self;
 }
 
+#if SHELL_ENABLE_METAL
 static void PrintWideGamutWarningOnce() {
   static BOOL did_print = NO;
   if (did_print) {
@@ -166,8 +169,10 @@ static void PrintWideGamutWarningOnce() {
                        "supported, downgrading the color gamut to sRGB.";
   did_print = YES;
 }
+#endif
 
 - (void)layoutSubviews {
+#if SHELL_ENABLE_METAL
   if ([self.layer isKindOfClass:[CAMetalLayer class]]) {
 // It is a known Apple bug that CAMetalLayer incorrectly reports its supported
 // SDKs. It is, in fact, available since iOS 8.
@@ -188,6 +193,10 @@ static void PrintWideGamutWarningOnce() {
       PrintWideGamutWarningOnce();
     }
   }
+#else
+  // Match the resolution of the screen instead of the default of 1.
+  self.layer.contentsScale = UIScreen.mainScreen.scale;
+#endif
 
   [super layoutSubviews];
 }

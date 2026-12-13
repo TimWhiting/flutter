@@ -13,7 +13,8 @@ config("libcxxabi_config") {
 
   include_dirs = [ "include" ]
 
-  if (is_ios) {
+  # The Xcode linker rejects this next to -exported_symbol.
+  if (is_ios && current_cpu != "arm") {
     ldflags = [ "-Wl,-unexported_symbols_list," +
                 rebase_path("lib/new-delete.exp", root_build_dir) ]
   }
@@ -77,6 +78,13 @@ source_set("libcxxabi") {
 
   if (!(is_tsan && is_linux)) {
     sources += [ "src/cxa_guard.cpp" ]
+  }
+
+  if (is_ios && current_cpu == "arm") {
+    deps = [ "//build/ios9_compat" ]
+
+    # Only used by the kind of exception tables that 32-bit iOS lacks.
+    cflags_cc = [ "-Wno-unused-variable" ]
   }
 
   if (is_fuchsia || (is_posix && !is_apple)) {

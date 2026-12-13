@@ -19,6 +19,7 @@ CALayer* CreateOverlayCALayer(CGFloat contents_scale, MTLPixelFormat pixel_forma
   layer.allowsGroupOpacity = NO;
   layer.contentsScale = contents_scale;
   layer.rasterizationScale = contents_scale;
+#if SHELL_ENABLE_METAL
   if ([layer isKindOfClass:[CAMetalLayer class]]) {
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wunguarded-availability-new"
@@ -31,6 +32,7 @@ CALayer* CreateOverlayCALayer(CGFloat contents_scale, MTLPixelFormat pixel_forma
       metal_layer.colorspace = color_space;
     }
   }
+#endif
   [CATransaction commit];
   return layer;
 }
@@ -58,8 +60,10 @@ void OverlayLayerPool::CreateLayer(const std::shared_ptr<IOSContext>& ios_contex
                                    MTLPixelFormat pixel_format) {
   // `FlutterView` sets its pixel format before the engine creates its surface, and doesn't change
   // it afterwards, so all overlay layers share the same pixel format.
+#if SHELL_ENABLE_METAL
   FML_DCHECK(layers_.empty() ||
              ((CAMetalLayer*)layers_.front()->ca_layer).pixelFormat == pixel_format);
+#endif
   CALayer* ca_layer = CreateOverlayCALayer(contents_scale, pixel_format);
   std::unique_ptr<IOSSurface> ios_surface = IOSSurface::Create(ios_context, ca_layer);
   std::unique_ptr<Surface> surface = ios_surface->CreateGPUSurface();
